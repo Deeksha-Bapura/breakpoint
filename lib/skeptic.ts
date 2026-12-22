@@ -16,7 +16,7 @@ export interface Critique {
 }
 
 /** Change this when the prompt changes, so old saved answers are not reused. */
-const PROMPT_VERSION = 1;
+const PROMPT_VERSION = 2;
 
 const reply = z.object({ claims: z.array(z.object({ text: z.string(), facts: z.array(z.string()) })) });
 
@@ -44,6 +44,8 @@ Rules:
 - Every reason must contain at least one number, copied from a fact, with its $ or % sign. You may round.
 - In "facts", list the key of every fact whose number you used.
 - Write numbers as digits. Never calculate a new number, such as a difference or a total.
+- Lead with the weakest estimate: how little it can miss by before the deal fails.
+- Never say profit or cash flow could be reduced by a cost that is already subtracted from it.
 - Do not soften the argument or give a recommendation.`;
 
 async function askForClaims(provider: Provider, listing: Listing, strategy: Strategy, facts: Fact[]) {

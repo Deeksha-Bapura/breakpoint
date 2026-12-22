@@ -27,7 +27,7 @@ export function buildFacts(listing: Listing, e: Evaluation, a: Assumptions): Fac
     add("arv_above_price", "How far the repaired value is above the asking price", (e.numbers.arv / e.numbers.price - 1) * 100, "percent");
     add("min_arv", "Lowest repaired value that still passes", e.breaks.key, "dollars");
     if (e.holds) add("arv_cushion", "How far the repaired value can fall before the deal fails", e.cushion * 100, "percent");
-    add("net_profit", "Profit after all costs", e.flip.netProfit, "dollars");
+    add("net_profit", "Profit after all costs (selling, closing and holding costs are already subtracted)", e.flip.netProfit, "dollars");
     add("holding_costs", "Total holding costs", e.flip.holdingCosts, "dollars");
     add("selling_costs", "Total selling costs", e.flip.sellingCosts, "dollars");
     add("hold_months", "Assumed months until resale", a.holdMonths, "count");
