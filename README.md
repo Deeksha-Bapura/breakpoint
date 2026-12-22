@@ -2,9 +2,9 @@
 
 Helps a real estate investor pick the 3 listings worth a closer look, by showing how wrong the estimates can be before each deal stops working.
 
-**Live URL:** TODO
+**Live URL:** https://breakpoint-rose.vercel.app
 **Track:** 1, Investor Marketplace
-**Video walkthrough:** TODO
+**Video walkthrough:** TODO_VIDEO
 
 ## The problem
 
@@ -15,7 +15,7 @@ Maya gets about 40 listings a week and has 10 minutes to choose 3. Repaired valu
 1. **Deals** shows the three safest deals first, each with one sentence saying why. Switch between Flip and Rent, or rank by money instead.
 2. **Triage** shows one house at a time against a 10-minute clock. Keep or pass until you have three.
 3. **A listing page** lets you drag the estimates and your offer until the deal breaks. It shows the highest offer and repair bill that still work, and every formula.
-4. **Reasons to walk away** has AI argue against the deal. Code checks every number it uses and blocks any claim that does not match.
+4. **Reasons to walk away** has AI argue against the deal. Code checks every number it uses, and some of its wording, and blocks any claim that fails.
 5. **Shortlist** compares up to three houses side by side, as a flip and as a rental.
 
 How to read the tape: if the marker sits on the yellow, the deal works. The yellow starts at the breaking point.
@@ -44,20 +44,21 @@ See [docs/DECISION_LOG.md](docs/DECISION_LOG.md). The top three: rank by room fo
 
 - **Next.js 16** (App Router, TypeScript) on Vercel
 - **Postgres** through `pg`, with plain SQL and no ORM
-- **Claude** through the Anthropic API, optional
+- **Groq** (`openai/gpt-oss-120b`) for the skeptic. Claude also works if you have a key.
 
 ```
 lib/calc.ts      Return math and breaking points. No UI or database code.
 lib/rank.ts      Ranking and top three
 lib/warnings.ts  Data that looks wrong
-lib/verify.ts    Checks the AI's numbers against the calculator
-lib/skeptic.ts   AI request, saved answers, fallback
+lib/verify.ts    Checks the AI's numbers and wording against the calculator
+lib/skeptic.ts   AI prompt, saved answers, fallback
+lib/model.ts     Calls to Groq or Claude
 lib/store.ts     Every database read and write for saved work
 components/      Screens
 scripts/         Creates tables and loads the seed listings
 ```
 
-Monthly cost: TODO, confirm on your own Vercel and database plans.
+Monthly cost: $0 at this scale, on the free plans of Vercel, Neon and Groq.
 
 ## Running locally
 
@@ -73,8 +74,9 @@ npm run dev
 | Variable | Required | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Yes | Postgres connection string |
-| `ANTHROPIC_API_KEY` | No | Turns on the AI skeptic. Without it, fixed rules write the arguments. |
-| `ANTHROPIC_MODEL` | No | Defaults to `claude-haiku-5-5` |
+| `GROQ_API_KEY` | No | Turns on the AI skeptic. With no AI key, fixed rules write the arguments. |
+| `ANTHROPIC_API_KEY` | No | Used instead if there is no Groq key |
+| `GROQ_MODEL`, `ANTHROPIC_MODEL` | No | Default to `openai/gpt-oss-120b` and `claude-haiku-5-5` |
 
 On Vercel, the `vercel-build` script creates the tables and loads the listings on every deploy. It never overwrites saved work.
 
@@ -85,16 +87,17 @@ On Vercel, the `vercel-build` script creates the tables and loads the listings o
 - Flip and rental math against figures worked out by hand
 - Every breaking point on all 30 listings: the deal passes at the limit and fails just past it
 - Ranking, including that pending, failing and incomplete listings never reach the top three
-- The AI number check: rounding, invented numbers, wrong units, numbers tied to the wrong fact
+- The AI checks: rounding, invented numbers, wrong units, numbers tied to the wrong fact, exaggerated wording
 
 ## AI usage
 
-See [docs/AI_LOG.md](docs/AI_LOG.md). History: TODO.
+See [docs/AI_LOG.md](docs/AI_LOG.md). The full history is linked there.
 
 ## Known limitations
 
 - Room for error changes one estimate at a time. The sliders cover several at once, but the ranking does not.
-- The number check cannot judge reasoning. AI can still draw a weak conclusion from a correct number.
+- The AI checks catch wrong numbers and certain phrases. A weak argument in other words can still get through.
+- Nothing warns when a house looks too small for its bedrooms. 923 Birch Ave lists 4 bedrooms in 872 square feet.
 - The skeptic argues from the standard assumptions, not Maya's edits. That caps paid AI requests at one saved answer per listing and plan.
 - The shortlist belongs to one browser. Clearing cookies loses it, and it does not follow you to another device.
 - The 30 listings are loaded from the seed file. There is no import screen.
