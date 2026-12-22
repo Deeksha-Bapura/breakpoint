@@ -50,8 +50,3 @@ Claude wrote most of the code. My part was direction, setup and checking:
 - I chose Groq, asked for the AI to be made more precise, applied each update, and checked the math by hand.
 
 On a team, I would not trust AI to judge its own reasoning. Here it used the right numbers and still reached a wrong conclusion. I would want a person or a separate check before anyone acts on it.
-
-## Full history
-
-- Claude chat: TODO_LINK
-- Groq: there is no chat. The prompt is in `lib/skeptic.ts`, and the answers appear on the live site.
