@@ -6,6 +6,7 @@ import { evaluateListing } from "./calc";
 import { db } from "./db";
 import { buildFacts, type Fact } from "./facts";
 import { ruleBasedClaims } from "./fallback";
+import { getProvider, type Provider } from "./model";
 import type { Listing, Strategy } from "./types";
 import { checkClaims, type CheckedClaim } from "./verify";
 
@@ -14,7 +15,6 @@ export interface Critique {
   claims: CheckedClaim[];
 }
 
-const MODEL = process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
 /** Change this when the prompt changes, so old saved answers are not reused. */
 const PROMPT_VERSION = 1;
 
@@ -46,31 +46,16 @@ Rules:
 - Write numbers as digits. Never calculate a new number, such as a difference or a total.
 - Do not soften the argument or give a recommendation.`;
 
-async function askModel(listing: Listing, strategy: Strategy, facts: Fact[], apiKey: string) {
-  const plan = strategy === "flip" ? "renovate and resell" : "renovate and rent out";
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2026-10-21" },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 2000,
-      system: SYSTEM,
-      messages: [{
-        role: "user",
-        content: JSON.stringify({
-          plan,
-          house: { type: listing.propertyType, status: listing.status },
-          facts: facts.map((fact) => ({ ...fact, value: Math.round(fact.value * 10) / 10 })),
-        }),
-      }],
-      output_config: { format: { type: "json_schema", schema: SCHEMA } },
+async function askForClaims(provider: Provider, listing: Listing, strategy: Strategy, facts: Fact[]) {
+  const text = await provider.ask(
+    SYSTEM,
+    JSON.stringify({
+      plan: strategy === "flip" ? "renovate and resell" : "renovate and rent out",
+      house: { type: listing.propertyType, status: listing.status },
+      facts: facts.map((fact) => ({ ...fact, value: Math.round(fact.value * 10) / 10 })),
     }),
-    signal: AbortSignal.timeout(25_000),
-  });
-  if (!response.ok) throw new Error(`Model request failed with status ${response.status}`);
-  const data = await response.json();
-  if (data.stop_reason !== "end_turn") throw new Error(`Model stopped early: ${data.stop_reason}`);
-  const text = data.content.find((block: { type: string }) => block.type === "text")?.text ?? "";
+    SCHEMA,
+  );
   return reply.parse(JSON.parse(text)).claims.slice(0, 5);
 }
 
@@ -87,10 +72,10 @@ export async function getCritique(listing: Listing, strategy: Strategy): Promise
     claims: checkClaims(ruleBasedClaims(listing, facts), facts),
   });
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return fallback();
+  const provider = getProvider();
+  if (!provider) return fallback();
 
-  const factsKey = createHash("sha256").update(JSON.stringify([PROMPT_VERSION, MODEL, listing.status, facts])).digest("hex");
+  const factsKey = createHash("sha256").update(JSON.stringify([PROMPT_VERSION, provider.model, listing.status, facts])).digest("hex");
   const saved = await db().query<{ result: Critique }>(
     "select result from critiques where listing_id = $1 and strategy = $2 and facts_key = $3",
     [listing.id, strategy, factsKey],
@@ -98,7 +83,7 @@ export async function getCritique(listing: Listing, strategy: Strategy): Promise
   if (saved.rows[0]) return saved.rows[0].result;
 
   try {
-    const claims = checkClaims(await askModel(listing, strategy, facts, apiKey), facts);
+    const claims = checkClaims(await askForClaims(provider, listing, strategy, facts), facts);
     const critique: Critique = { source: "ai", claims };
     await db().query(
       `insert into critiques (listing_id, strategy, facts_key, result) values ($1, $2, $3, $4)
