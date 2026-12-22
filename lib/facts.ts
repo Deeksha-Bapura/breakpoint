@@ -21,6 +21,9 @@ export function buildFacts(listing: Listing, e: Evaluation, a: Assumptions): Fac
   add("year_built", "Year built", listing.yearBuilt, "count");
   add("max_price", "Highest price that still passes", e.breaks.price, "dollars");
   if (e.breaks.repairs > 0) add("max_repairs", "Highest repair cost that still passes", e.breaks.repairs, "dollars");
+  if (e.holds && e.numbers.repairs > 0) {
+    add("repair_room", "How far repairs can run over the estimate before the deal fails", (e.breaks.repairs / e.numbers.repairs - 1) * 100, "percent");
+  }
 
   if (e.strategy === "flip") {
     add("arv", "Estimated value after repairs", e.numbers.arv, "dollars");

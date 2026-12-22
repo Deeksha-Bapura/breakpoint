@@ -40,6 +40,26 @@ describe("checking the AI's numbers", () => {
   });
 });
 
+describe("checking the AI's wording", () => {
+  const margins: Fact[] = [
+    { key: "arv_cushion", label: "", value: 5.57, unit: "percent" },
+    { key: "repair_room", label: "", value: 33.1, unit: "percent" },
+    { key: "spend_share", label: "", value: 66.1, unit: "percent" },
+    { key: "spend_limit", label: "", value: 70, unit: "percent" },
+  ];
+  const wording = (text: string, ...keys: string[]) => verifyClaim({ text, facts: keys }, margins);
+
+  it("blocks the exaggerations the live AI produced", () => {
+    expect(wording("Price plus repairs sits at 66.1%; any increase could exceed the 70% limit.", "spend_share", "spend_limit")).toContain("any increase");
+    expect(wording("Repairs can run 33.1% over, leaving little margin.", "repair_room")).toContain("little");
+  });
+
+  it("allows the same words when the margin really is small", () => {
+    expect(wording("The margin is thin: a 5.6% drop breaks the deal.", "arv_cushion")).toBeNull();
+    expect(wording("Repairs can run 33.1% over before the deal fails.", "repair_room")).toBeNull();
+  });
+});
+
 describe("rule-based arguments", () => {
   it("always pass the same check, for every listing and strategy", () => {
     for (const listing of (seed as SeedRow[]).map(toListing)) {

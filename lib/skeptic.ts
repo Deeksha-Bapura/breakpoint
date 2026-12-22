@@ -16,7 +16,7 @@ export interface Critique {
 }
 
 /** Change this when the prompt changes, so old saved answers are not reused. */
-const PROMPT_VERSION = 2;
+const PROMPT_VERSION = 3;
 
 const reply = z.object({ claims: z.array(z.object({ text: z.string(), facts: z.array(z.string()) })) });
 
@@ -46,6 +46,9 @@ Rules:
 - Write numbers as digits. Never calculate a new number, such as a difference or a total.
 - Lead with the weakest estimate: how little it can miss by before the deal fails.
 - Never say profit or cash flow could be reduced by a cost that is already subtracted from it.
+- State how large a margin is with its number. Call it small, thin, tight or close only if it is a margin of 10% or less.
+- Never write "any increase", "even a small drop" or similar. Say the exact amount that breaks the deal.
+- Use plain words: "repaired value", not "ARV"; "price plus repairs", not "spend share".
 - Do not soften the argument or give a recommendation.`;
 
 async function askForClaims(provider: Provider, listing: Listing, strategy: Strategy, facts: Fact[]) {
